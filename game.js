@@ -725,7 +725,11 @@ function saveSlotsHtml(mode) {   // mode: 'save' (Ende der Stunde) oder 'load' (
   return rows.length ? `<div class="slots">${rows.join('')}</div>` : '';
 }
 
-function newRun() { RUN = { week: 1, day: 0, lesson: 0, taler: 0, weekLearn: 0, up: {}, ch: {}, queue: [], teacherPick, prep: {}, kidLearn: new Array(12).fill(0), kidFocus: new Array(12).fill(1), grades: [], stars: 0, roomPick, build: {} }; newDay(); }
+// Meldungen an eine einbettende Seite (z. B. Lernplattform im iframe). Ohne Elternfenster passiert nichts.
+function notifyHost(type, data = {}) {
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ source: 'super-real-teaching-turbo', type, ...data }, '*'); } catch (e) { /* egal */ }
+}
+function newRun() { notifyHost('start', { room: ROOM_PICKS[roomPick], teacher: TEACHERS[TEACHER_PICK[teacherPick].idx].name }); RUN = { week: 1, day: 0, lesson: 0, taler: 0, weekLearn: 0, up: {}, ch: {}, queue: [], teacherPick, prep: {}, kidLearn: new Array(12).fill(0), kidFocus: new Array(12).fill(1), grades: [], stars: 0, roomPick, build: {} }; newDay(); }
 function newDay() {
   RUN.jamLesson = randInt(0, CONFIG.week.lessonsPerDay - 1); RUN.beamerUpdate = true; RUN.prep = {};
   RUN.trainerLesson = blk().trainerDaily ? (RUN.day === CONFIG.week.days.length - 1 ? 0 : randInt(0, CONFIG.week.lessonsPerDay - 1)) : -1;
@@ -1780,6 +1784,7 @@ function endLesson() {
   totalTaler += G.taler;
   RUN.taler += G.taler;
   RUN.weekLearn += G.learn;
+  notifyHost('lesson', { week: RUN.week, day: RUN.day, lesson: RUN.lesson, room: ROOM_ID, learn: Math.round(G.learn), stars });
   G.kids.forEach((k, i) => { RUN.kidLearn[i] += k.learn || 0; });
   state = 'end';
   sfx.bell();
@@ -1920,6 +1925,7 @@ function showExam() {
   });
   const avg = grades.reduce((a, g) => a + g.grade, 0) / grades.length;
   const pass = avg <= 4.0, reward = avg <= CONFIG.week.changerGrade;
+  notifyHost('exam', { week: RUN.week, room: ROOM_ID, average: Math.round(avg * 10) / 10, passed: pass });
   const words = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend'];
   const colors = ['', '#7cc47a', '#9fd39a', '#f2c14e', '#f29a4e', '#e8766a', '#e8534a'];
   const dist = [1, 2, 3, 4, 5, 6].map(n => grades.filter(g => g.grade === n).length);
@@ -1951,6 +1957,7 @@ function showFinal() {
   let bestGrade = 9; try { bestGrade = +(localStorage.getItem('kig_best_grade') || 9); } catch (e) { /* egal */ }
   const rec = avg < bestGrade;
   if (rec) try { localStorage.setItem('kig_best_grade', avg.toFixed(2)); } catch (e) { /* egal */ }
+  notifyHost('final', { average: Math.round(avg * 10) / 10, grades: g.map(v => Math.round(v * 10) / 10), stars: RUN.stars || 0 });
   const rows = CONFIG.week.block.map((b, i) => `<span style="text-align:left;color:var(--ink)">${i + 1}. ${b.name}</span><span style="color:var(--muted)">${b.exam}</span><b style="text-align:right">${g[i] !== undefined ? g[i].toFixed(1).replace('.', ',') : '–'}</b>`).join('');
   sfx.done();
   RUN.queue = ['over'];
