@@ -145,6 +145,7 @@ function hallBackFromWC(k) {
 }
 
 /* --------------------------------------------------- Ziele und Tippen */
+const wantsMat = k => k.state === 'mat' || k.needsFix === 'mat';           // auch wer nach zu langem Warten unruhig wurde
 const nearBlock = name => { const b = blockByName(name); return b && distToBlock(G.p.x, G.p.y, b) <= CONFIG.player.reach; };
 const hallMotorBlock = () => G.motorLoud ? blockByName(G.motorLoud.m ? 'Motor 2' : 'Motor 1') : null;
 function hallTarget() {
@@ -153,7 +154,9 @@ function hallTarget() {
   if (canBell() && nearBlock('Klingel')) return { type: 'bell' };
   const mb = hallMotorBlock(); if (mb && distToBlock(G.p.x, G.p.y, mb) <= CONFIG.player.reach) return { type: 'motor' };
   if (G.puddle && !G.binder && (nearBlock('Hochregal') || (has('binderbox') && Math.hypot(G.p.x - 13.45, G.p.y - 1.3) <= 1.2))) return { type: 'binder' };
-  if (G.kids.some(k => k.state === 'mat') && G.mats < CONFIG.hall.mat.carry && nearBlock('Werkzeugwagen')) return { type: 'parts' };
+  // Teile holen – aber nicht, wenn man schon Teile hat und ein wartender Azubi in Reichweite ist (dann geht E an den Azubi)
+  const P = CONFIG.player, kidWaits = G.mats > 0 && G.kids.some(k => wantsMat(k) && isSeated(k) && distToBlock(G.p.x, G.p.y, k.block) <= P.reach + P.issueReach);
+  if (G.kids.some(wantsMat) && G.mats < CONFIG.hall.mat.carry && !kidWaits && nearBlock('Werkzeugwagen')) return { type: 'parts' };
   return null;
 }
 function hallTap(tg) {
@@ -176,9 +179,9 @@ function hallTap(tg) {
   }
   if (tg.type !== 'kid') return false;
   const k = tg.kid;
-  if (k.state === 'mat') {
+  if (k.state === 'mat' || (k.needsFix === 'mat' && G.mats > 0)) {        // unruhig gewordene bekommen ihr Teil direkt
     if (G.mats > 0) {
-      G.mats--; backToWork(k, 2); reward(k); sfx.paper();
+      G.mats--; k.needsFix = null; backToWork(k, 2); reward(k); sfx.paper();
       const P = G.pkg[pkgOf(k)]; if (P) P.need = null;
       float(sx(k.x), sy(k.y) - 80, HALL_PKG[pkgOf(k)].part, PAL.yellow);
     } else { float(sx(k.x), sy(k.y) - 80, 'TEIL VOM WERKZEUGWAGEN', PAL.orange); sfx.wrong(); }
