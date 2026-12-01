@@ -126,7 +126,7 @@ const CONFIG = {
     tempo: { time: 20, cooldown: 35, mult: 1.3, spawn: 1.5, fatigue: 0.25 },      // Ansage TEMPO
     helper: { mult: 0.5 },
     free: { rate: 0.6, spawn: 0.35, learn: 0.8 },                                  // FREI: ruhiger, aber langsamer                                                         // je helfendem Azubi +50 % eines Gruppenplatzes
-    order: { matAt: 40, prepCap: 30, presenceBoost: 1.3, checkBonus: 4, bonus: 12, taler: 5 },   // Pakete, Meilensteine, Auftragsbonus
+    order: { matAt: 40, matSpread: [25, 45, 65], prepCap: 30, presenceBoost: 1.3, checkBonus: 4, bonus: 12, taler: 5 },   // Pakete, Meilensteine, Auftragsbonus; matSpread: Teil-Zeitpunkte der ersten drei Pakete (je Auftrag gemischt), damit nicht alle gleichzeitig wollen
     check: { hold: 1.2, patience: 22 },                                           // Abnahme
     mat:   { patience: 20, carry: 3 },                                            // Teile vom Werkzeugwagen
     leak:  { chance: 0.5, from: 20, to: 60, slipAfter: 18, slipEvery: 14, orderHit: 8, clean: 1.4 },   // Ölfleck
@@ -534,12 +534,17 @@ const touch = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
 const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 const STICK = { dead: 4, max: 40 };
 // Vollbild (PC: Taste F oder Schaltfläche oben rechts, Handy: [ ]-Taste)
+const isIOS = /iPhone|iPod/.test(navigator.userAgent) || (/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && !document.fullscreenEnabled && !document.webkitFullscreenEnabled);
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 const canFullscreen = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function toggleFullscreen() {
   const el = document.documentElement;
-  const fail = () => toast(isTouchDevice
-    ? 'Vollbild ist in dieser Vorschau nicht erlaubt. Tipp: Spiel als Webseite öffnen und „Zum Startbildschirm hinzufügen“.'
-    : 'Vollbild ist hier nicht erlaubt. Einmal ins Spiel klicken und nochmal F drücken.');
+  const fail = () => toast(isIOS
+    ? 'iPhone kann im Browser kein Vollbild. In Safari: Teilen-Knopf → „Zum Home-Bildschirm“. Von dort startet das Spiel ohne Leisten.'
+    : isTouchDevice
+      ? 'Vollbild klappt hier nicht (z. B. in WhatsApp oder einer Vorschau). Im Chrome öffnen oder im Chrome-Menü „Zum Startbildschirm hinzufügen“.'
+      : 'Vollbild ist hier nicht erlaubt. Einmal ins Spiel klicken und nochmal F drücken.');
+  if (isStandalone()) { toast('Läuft schon als App vom Startbildschirm – mehr Vollbild geht nicht.'); return; }
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else {
@@ -597,7 +602,8 @@ function setupTouch() {
   btn('btnQ', () => state === 'play' && selectForm(G.formSel + 1));
   btn('btnG', () => state === 'play' && useGong());
   btn('btnM', () => { toggleMusic(); $('btnM').textContent = music.on ? '♪' : '–'; });
-  btn('btnF', toggleFullscreen);
+  btn('btnF', () => {});                                                 // Vollbild erst beim Loslassen: Android erlaubt es nicht beim Antippen
+  $('btnF').addEventListener('pointerup', e => { e.preventDefault(); toggleFullscreen(); });
   btn('btnZ', toggleView);
   $('btnZ').textContent = cam.mode === 'zoom' ? '-' : '+';
   $('fsBtn').addEventListener('click', e => { e.preventDefault(); toggleFullscreen(); $('fsBtn').blur(); });
@@ -625,7 +631,10 @@ function setupTouch() {
     if (pk && state === 'choice') { pickChanger(+pk.dataset.pick); return; }
     if (['title', 'prep', 'end', 'shop', 'exam', 'roomev'].includes(state)) { if (e.target.closest('.go')) advance(); }   // sonst: Text scrollen
     else if (state === 'rules') { if (e.target.closest('.go')) openMenu(); }
-    else if (state === 'pause') { const mb = e.target.closest('[data-menu]'); if (mb) menuAction(mb.dataset.menu); }
+    else if (state === 'pause') { const mb = e.target.closest('[data-menu]'); if (mb && mb.dataset.menu !== 'fs') menuAction(mb.dataset.menu); }
+  });
+  $('overlay').addEventListener('pointerup', e => {                          // Vollbild aus dem Menü: erst beim Loslassen (Android)
+    const mb = e.target.closest('[data-menu="fs"]'); if (mb && state === 'pause') menuAction('fs');
   });
 }
 

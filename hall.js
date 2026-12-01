@@ -43,7 +43,8 @@ function makeHallKids() {
 function hallNewOrder() {
   G.order_n = (G.order_n || 0) + 1;
   G.hallOrder = pick(HALL_ORDERS);
-  G.pkg = HALL_PKG.map(() => ({ p: 0, need: null, done: false }));       // need: 'mat' | 'check'
+  const O = CONFIG.hall.order, spread = O.matSpread.slice().sort(() => Math.random() - 0.5);
+  G.pkg = HALL_PKG.map((D, i) => ({ p: 0, need: null, done: false, matAt: D.id === 'rad' ? O.matAt : Math.min(85, spread[i % spread.length] * 30 / D.time) }));   // auf Paketdauer umgerechnet → zeitlich gestaffelt   // need: 'mat' | 'check'
   G.orderDoneT = 0;
 }
 function hallInitLesson() {
@@ -260,9 +261,10 @@ function hallTick(dt, hold, limit) {
     const cap = D.id === 'rad' && !othersDone ? H.order.prepCap : 100;
     const before = P.p; P.p = Math.min(cap, P.p + rate * dt);
     // Meilensteine: Teil (ca. 40 %) und Abnahme (100 %)
-    if (before < H.order.matAt && P.p >= H.order.matAt) {
+    const matAt = P.matAt || H.order.matAt;
+    if (before < matAt && P.p >= matAt) {
       const k = ks.find(k => k.state === 'work') || ks[0];
-      P.need = 'mat'; P.p = H.order.matAt; k.state = 'mat'; k.t = 0; float(sx(k.x), sy(k.y) - 80, D.part + '?', PAL.yellow);
+      P.need = 'mat'; P.p = matAt; k.state = 'mat'; k.t = 0; float(sx(k.x), sy(k.y) - 80, D.part + '?', PAL.yellow);
     } else if (P.p >= 100) {
       const k = ks.find(k => k.state === 'work') || ks[0];
       P.need = 'check'; k.state = 'check'; k.t = 0; float(sx(k.x), sy(k.y) - 80, 'FERTIG!', '#9fd39a');
