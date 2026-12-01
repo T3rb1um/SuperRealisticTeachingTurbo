@@ -533,6 +533,7 @@ const isHold = () => keys.has('KeyE') || keys.has('Space');
 const touch = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
 const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 const STICK = { dead: 4, max: 40 };
+const pad = { active: false, x: 0, y: 0 };                      // Gamepad-Stick (gamepad.js)
 // Vollbild (PC: Taste F oder Schaltfläche oben rechts, Handy: [ ]-Taste)
 const isIOS = /iPhone|iPod/.test(navigator.userAgent) || (/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && !document.fullscreenEnabled && !document.webkitFullscreenEnabled);
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
@@ -1530,6 +1531,7 @@ function update(dt) {
   if (keys.has('KeyS') || keys.has('ArrowDown')) my += 1;
   P.moving = false;
   if (touch.active) { mx = touch.x; my = touch.y; }
+  if (pad.active) { mx = pad.x; my = pad.y; }
   if (!G.writing && !G.give && !G.grab && !G.explaining && !G.deskHold && !G.tutor && !G.printerOff && !G.labHold && !G.hallHold && !(G.npcProg > 0) && (mx || my)) {
     const l = Math.hypot(mx, my), v = CONFIG.player.speed * dt * (G.t < 20 && CONFIG.player.coffee ? 1 + CONFIG.player.coffee : 1);
     const nx = P.x + mx / l * v, ny = P.y + my / l * v, A = CONFIG.player.cornerAssist;

@@ -126,6 +126,7 @@
   .fsbtn { font: inherit; font-size: .85em; color: var(--muted); background: #2e2335; border: 2px solid #1e1724; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
   .fsbtn:hover, .fsbtn:focus-visible { color: var(--ink); border-color: var(--gold); outline: none; }
   body.touch .fsbtn { display: none; }
+  .padfocus { outline: 3px solid var(--gold) !important; outline-offset: 2px; }
   #toast { position: fixed; z-index: 40; left: 50%; bottom: 14px; transform: translate(-50%, 20px); max-width: min(560px, 90vw);
     background: rgba(30,22,36,.95); color: var(--ink); border: 2px solid var(--gold); border-radius: 8px; padding: 8px 12px; font-size: 12px;
     opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; text-align: center; }
@@ -197,5 +198,6 @@
 <script src="hall.js"></script>
 <script src="roomart.js"></script>
 <script src="render.js"></script>
+<script src="gamepad.js"></script>
 </body>
 </html>
