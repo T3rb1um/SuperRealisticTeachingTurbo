@@ -819,7 +819,9 @@ function applyModifiers() {
   }
   if (has('phonebox')) { CONFIG.events.phone.chance = 0; CONFIG.kids.spawnInterval *= 0.9; }
 }
-function examTarget() { return Math.round(CONFIG.week.examTarget * Math.pow(CONFIG.week.examGrowth, RUN.week - 1)); }
+// Ziel der Klassenarbeit; in Fachräumen sammelt man pro Woche weniger Lernpunkte, deshalb dort niedriger
+const ROOM_EXAM = { class: 1, lab: 0.75, hall: 0.8 };
+function examTarget() { return Math.round(CONFIG.week.examTarget * Math.pow(CONFIG.week.examGrowth, RUN.week - 1) * (ROOM_EXAM[ROOM_ID] || 1)); }
 let totalTaler = 0;
 let clockT = 0;
 let gust = 0, nextGust = rand(5, 10);
@@ -1096,9 +1098,9 @@ function tap() {
     const gain = Math.min(k.t, CONFIG.events.question.soothe);
     k.t -= gain;
     if (G.exam && gain >= CONFIG.events.question.patience / 3 && (k.qs = (k.qs || 0) + 1) >= CONFIG.week.examQuestionSoothes) {   // Klassenarbeit: gibt auf
-      k.qs = 0; backToWork(k, 2); float(sx(k.x), sy(k.y) - 80, 'GEHT SCHON', '#9fd39a'); puff(sx(k.x), sy(k.y) - 52, '#9fd39a', 5); sfx.done(); return;
+      k.qs = 0; backToWork(k, 2); float(sx(k.x), sy(k.y) - 80, 'DENK NOCH MAL NACH!', '#9fd39a'); puff(sx(k.x), sy(k.y) - 52, '#9fd39a', 5); sfx.done(); return;
     }
-    float(sx(k.x), sy(k.y) - 80, 'GLEICH!', '#9fd39a'); sfx.calm(); return;
+    float(sx(k.x), sy(k.y) - 80, G.exam ? ['LIES GENAU!', 'DU SCHAFFST DAS!', 'DENK NACH!'][(k.qs || 0) % 3] : 'GLEICH!', '#9fd39a'); sfx.calm(); return;
   }
   if (k.state === 'fidget') { backToWork(k, 2); puff(sx(k.x), sy(k.y) - 44, PAL.white, 4); sfx.calm(); voiceCalm(k); return; }
   if (isProblem(k)) {
