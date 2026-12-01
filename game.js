@@ -205,6 +205,7 @@ const UPGRADES = [
   { id: 'diag',     room: 'lab', name: 'Diagnose-Software',  desc: 'SPS-Stopp seltener, Fehlersuche (Fragen) schneller.',                cost: [25, 35, 50] },
   { id: 'estopr',   room: 'lab', name: 'Not-Aus-Routine',    desc: 'Not-Aus kommt seltener und ist schneller quittiert.',                cost: [20, 30, 45] },
   { id: 'switch',   room: 'lab', name: 'Netzwerk-Switch',    desc: 'Netzwerk fällt seltener aus und ist schneller wieder da.',           cost: [20, 30, 45] },
+  { id: 'dual',     room: 'lab', req: 'plant2', name: 'Funk-Bedienpult', desc: 'Stell dich zwischen die beiden Teststationen (Bodenmarkierung): Mit E halten hilfst du an beiden gleichzeitig.', cost: [40] },
   { id: 'quick',    room: 'lab', name: 'Schnelltest',        desc: 'Tests an der Anlage laufen 12 % schneller pro Stufe.',               cost: [25, 35, 50] },
 ];
 const upgradeOk = u => !u.room || u.room === ROOM_ID;
@@ -1802,7 +1803,7 @@ function endLesson() {
     <p class="go">${goText} (Enter)</p>`);
 }
 
-function shopList() { return UPGRADES.map((u, i) => ({ u, i })).filter(x => upgradeOk(x.u)); }
+function shopList() { return UPGRADES.map((u, i) => ({ u, i })).filter(x => upgradeOk(x.u) && (!x.u.req || has(x.u.req))); }
 function openShop() {
   state = 'shop';
   const W = CONFIG.week;

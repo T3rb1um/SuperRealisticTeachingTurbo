@@ -224,6 +224,11 @@ function labInitLesson() {
 }
 const atNet = () => distToBlock(G.p.x, G.p.y, blockByName('Netzwerk')) <= CONFIG.player.reach;
 const atPlant = () => distToBlock(G.p.x, G.p.y, blockByName('Anlage')) <= CONFIG.player.reach;
+const atPlant2 = () => distToBlock(G.p.x, G.p.y, blockByName('Kleine Anlage')) <= CONFIG.player.reach;
+const runs = S => !!(S && S.cur && S.cur.job && S.cur.job.stage === 'run' && !S.estop);
+const canDual = () => upLevel('dual') > 0 && has('plant2');                           // Funk-Bedienpult: an beiden Stationen helfen
+const helpMain = () => atPlant() && runs(G.plant);
+const helpSmall = () => canDual() && atPlant2() && runs(G.plant2);
 const robotNear = () => G.robot && G.robot.stuck && Math.hypot(G.p.x - G.robot.x, G.p.y - G.robot.y) <= 1.4;
 function labTarget() {
   if (!isLab() || !G.plant) return null;
@@ -231,6 +236,7 @@ function labTarget() {
   if (robotNear()) return { type: 'robot' };
   const P = G.plant;
   if (atPlant() && (P.estop || (P.cur && P.cur.job && P.cur.job.stage === 'run'))) return { type: 'plant' };
+  if (helpSmall()) return { type: 'plant' };
   return null;
 }
 function labTap(tg) {
@@ -266,7 +272,7 @@ function labFixHold(dt, hold) {
     if (!atPlant() || !P.estop) { G.labHold = null; return; }
     if ((H.t += dt) >= LB.test.quitHold) { P.estop = false; P.t = (P.dur || labLevel().dur) * 0.6; float(sx(10), sy(3.9) - 80, 'QUITTIERT', '#7cc47a'); sfx.start(); G.labHold = null; G.needRelease = true; }
   } else if (H.kind === 'help') {
-    if (!atPlant() || P.estop || !P.cur) { G.labHold = null; return; }
+    if (!helpMain() && !helpSmall()) { G.labHold = null; return; }
     H.t += dt;
   }
 }
@@ -320,7 +326,7 @@ function labTick(dt, hold, limit) {
 function runStation(S, dt, lv, main, checker) {
   const LB = CONFIG.lab, X = main ? 10 : 4.6, Y = main ? 3.9 : 8.6;
   if (!(S.cur && S.cur.job && S.cur.job.stage === 'run' && !S.estop)) return;
-  const helping = main && G.labHold && G.labHold.kind === 'help';
+  const helping = G.labHold && G.labHold.kind === 'help' && (main ? helpMain() : helpSmall());
   if (helping || checker) S.helped = true;
   S.t += dt * (helping ? LB.test.helpMult : checker ? 1.6 : 1);
   if (S.t < (S.dur || lv.dur)) return;
