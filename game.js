@@ -14,7 +14,7 @@ const CONFIG = {
   maxProblems: 3,                               // max. gleichzeitige Probleme
   finalSpawnMult: 1.3,
 
-  player: { speed: 3.4, radius: 0.28, reach: 1.15, cornerAssist: 0.45 },
+  player: { speed: 3.4, radius: 0.28, reach: 1.15, issueReach: 0.6, cornerAssist: 0.45 },   // issueReach: Azubis mit Anliegen etwas weiter fangen
 
   presence: { radius: 3.0, show: true, blocksSpread: true },
 
@@ -152,7 +152,7 @@ const CONFIG = {
     sheetMult: 2.5,            // Datenblatt-Wünsche kommen seltener
     pairBonus: 1.1,            // Paar arbeitet zusammen → lernt schneller
     spawnMult: 1.25,           // Störer etwas seltener
-    robot: { speed: 1.3, stuckChance: 0.25 },
+    robot: { speed: 1.8, stuckChance: 0.06 },      // bleibt nur selten (beim Ausliefern) hängen
   },         // Klemmbrett: so viele Blätter darf man beim Anschreiben halten
   tech: { fix: 6 },                                   // Azubi-Technikteam: Reparaturzeit
   tutor: { hold: 1.5, share: 0.5 },                   // Lernbegleitung: am Platz erklären
@@ -950,9 +950,10 @@ function currentTarget() {
   for (const k of G.kids) {
     if (!isSeated(k)) continue;
     const d = distToBlock(G.p.x, G.p.y, k.block);
-    if (d > CONFIG.player.reach) continue;
+    if (d > CONFIG.player.reach + CONFIG.player.issueReach) continue;
     const prio = k.state === 'wait' ? (G.carry > 0 ? 20 : 5) : (k.state === 'phone' || k.state === 'phoneSoon') ? 15 : k.state === 'cheat' ? 12 : (isProblem(k) || ['wc', 'pc', 'plc', 'mat', 'psa', 'climb', 'climbSoon', 'check', 'wcq'].includes(k.state)) ? 10 : k.state === 'test' ? 7 : (k.state === 'fidget' || k.state === 'question') ? 8 : 0;
-    if (d - prio < bs) { bs = d - prio; best = k; }
+    if (prio === 0 && d > CONFIG.player.reach) continue;               // ohne Anliegen nur in normaler Reichweite
+    if (d - prio < bs) { bs = d - prio; best = k; }                    // mit Anliegen gewinnt immer (kein versehentliches Ermahnen)
   }
   return best ? { type: 'kid', kid: best } : null;
 }

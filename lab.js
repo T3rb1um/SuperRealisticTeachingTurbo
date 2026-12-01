@@ -367,7 +367,7 @@ function robotTick(dt) {
     if (t && (G.copier.tray > 0 || G.stash > 0)) {
       t.helperComing = true; R0.target = t; R0.stage = G.copier.tray > 0 ? 'copy' : 'pult';
       const S = R0.stage === 'copy' ? COPY_SPOT : { x: RD().deskAt.ax, y: 1.2 };
-      R0.path = findPath(R0.x, R0.y, S.x, S.y); R0.stuckAt = Math.random() < LB.stuckChance ? rand(1, 3) : null;
+      R0.path = findPath(R0.x, R0.y, S.x, S.y); R0.stuckAt = null;
     }
   }
 }
