@@ -55,6 +55,9 @@ function hallInitLesson() {
   G.climbAt = !G.exam && Math.random() < H.climb.chance ? rand(H.climb.from, H.climb.to) : null;
   G.wcBusy = null; G.wcQueue = [];
   G.fatigue = 0; G.breakT = 0; G.pauseUsed = false; G.tempoT = 0; G.tempoCd = 0; G.helpers = null; G.freeWork = false; G.bellFx = 0;
+  if (prepOn('sheets')) G.mats = CONFIG.hall.mat.carry;                     // Teile bereitgelegt
+  if (prepOn('warm')) G.leakAt = null;                                       // Bindemittel bereitgestellt: kein Öl
+  if (prepOn('board')) G.pkg.forEach(P => { P.p = 15; });                    // Auftrag besprochen
   const f = CONFIG.lessonSeconds / 90;                   // Doppelstunde: Ereignisfenster strecken
   ['leakAt', 'motorAt', 'climbAt'].forEach(key => { if (G[key] !== null) G[key] *= f; });
 }

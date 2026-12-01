@@ -680,7 +680,16 @@ const PREP = {
   faq:    { name: 'Fragen vorbereitet',    desc: 'Du erklärst Fragen doppelt so schnell, sie bringen 2 Lernpunkte extra.' },
   talk:   { name: 'Klassengespräch',       desc: 'In der 1. Stunde erholt sich die Ordnung doppelt so schnell.' },
   clear:  { name: 'Klare Ansage',          desc: 'In den ersten 30 s jeder Stunde steckt niemand andere an.' },
+  // je Raum andere Bedeutung derselben Karte (Kopierer/Tafel spielen dort keine Rolle)
+  labprep:   { name: 'Anlage vorbereitet',        desc: 'In der 1. Stunde gibt es an der Anlage keinen Not-Aus.' },
+  pcboot:    { name: 'Rechner hochgefahren',      desc: 'Heute hängen die PCs 40 % seltener.' },
+  testplan:  { name: 'Testplan vorbereitet',      desc: 'Heute laufen die Tests an der Anlage 20 % schneller.' },
+  parts:     { name: 'Teile bereitgelegt',        desc: 'Jede Doppelstunde startest du mit vollen Händen Teilen.' },
+  binderprep:{ name: 'Bindemittel bereitgestellt', desc: 'Heute läuft in der Halle kein Öl aus.' },
+  orderplan: { name: 'Auftrag besprochen',        desc: 'Alle Arbeitspakete starten bei 15 %.' },
 };
+const PREP_ROOM = { lab: { sheets: 'labprep', warm: 'pcboot', board: 'testplan' }, hall: { sheets: 'parts', warm: 'binderprep', board: 'orderplan' } };
+const prepCard = id => PREP[(PREP_ROOM[ROOM_ID] || {})[id] || id];
 const prepPicks = () => { const lvl = (RUN.week - 1) * CONFIG.week.days.length + RUN.day; return lvl < 2 ? 0 : lvl < 5 ? 1 : 2; };
 const prepOn = id => !!(RUN && (RUN.prep[id] || TEACHER_PICK[RUN.teacherPick].routine === id));
 
@@ -762,7 +771,7 @@ function applyModifiers() {
   CONFIG.player.coffee = 0.15 * upLevel('coffee');
   CONFIG.give.stackMin *= Math.pow(0.75, upLevel('sort')); CONFIG.give.stackMax *= Math.pow(0.75, upLevel('sort'));
   if (has('cozy')) CONFIG.order.recover *= 1.5;
-  CONFIG.copier.warmup = Math.max(0.5, CONFIG.copier.warmup - 0.6 * upLevel('copier'));
+  CONFIG.copier.warmup = CONFIG.copier.warmup ? Math.max(0.5, CONFIG.copier.warmup - 0.6 * upLevel('copier')) : 0;   // vorgeheizt bleibt 0
   CONFIG.copier.cooldown = Math.max(3, CONFIG.copier.cooldown - 2.3 * upLevel('copier'));
   CONFIG.forms.forEach(f => { f.write *= Math.pow(0.8, upLevel('chalk')); });
   CONFIG.presence.radius += 0.5 * upLevel('presence');
@@ -782,6 +791,9 @@ function applyModifiers() {
     LB.levels.forEach(lv => { lv.estop *= Math.pow(0.6, upLevel('estopr')); lv.dur *= Math.pow(0.88, upLevel('quick')); if (has('sim')) { lv.fail *= 0.5; lv.bonus *= 0.8; } });
     LB.test.quitHold *= Math.pow(0.7, upLevel('estopr'));
     LB.net.chance *= Math.pow(0.6, upLevel('switch')); LB.net.hold *= Math.pow(0.7, upLevel('switch'));
+    if (prepOn('warm')) LB.pc.every *= 1 / 0.6;                                 // Rechner hochgefahren
+    if (prepOn('board')) LB.levels.forEach(lv => { lv.dur *= 0.8; });           // Testplan vorbereitet
+    if (prepOn('sheets') && RUN.lesson === 0) LB.levels.forEach(lv => { lv.estop = 0; });   // Anlage vorbereitet
   }
   if (has('seating')) { CONFIG.kids.noSpread = true; CONFIG.forms[1].learn *= 0.85; }
   if (has('light')) CONFIG.forecast = true;
@@ -873,8 +885,8 @@ function newLesson() {
     jamPlan: !!RUN && RUN.jamLesson === RUN.lesson && Math.random() >= 0.3 * upLevel('copier') + (CONFIG.copier.jamSkip || 0), forecastKid: null, beamerDelay: 0,
   };
   // Vorbereitung des Tages
-  if (prepOn('sheets')) G.stash = Math.min(2, CONFIG.deskStashMax);
-  if (prepOn('board') && RUN.lesson === 0 && !G.exam) { G.formIdx = G.formSel = isHall() ? 1 : 2; G.prepGroups = !usesNav(); }
+  if (prepOn('sheets') && !usesNav()) G.stash = Math.min(2, CONFIG.deskStashMax);
+  if (prepOn('board') && RUN.lesson === 0 && !G.exam && !usesNav()) { G.formIdx = G.formSel = 2; G.prepGroups = true; }
   if (G.exam) { G.subject = EXAM_SUBJECT; G.formIdx = G.formSel = 0; }
   if (typeof RD === 'function') { G.p.x = RD().start.x; G.p.y = RD().start.y; }
   if (isLab()) labInitLesson();
@@ -1954,9 +1966,13 @@ function openPrep() {
   state = 'prep';
   const tp = TEACHER_PICK[RUN.teacherPick], T0 = TEACHERS[tp.idx], picks = prepPicks();
   const chosen = Object.keys(RUN.prep).length;
-  const routine = PREP[tp.routine];
+  if (typeof enterRoom === 'function') {                              // Karten passend zum Raum des Tages
+    const before = ROOM_ID; enterRoom(roomFor());
+    if (before !== ROOM_ID) { applyModifiers(); newLesson(); lessonNo--; }   // neuer Raum: Hintergrund mit passenden Azubis
+  }
+  const routine = prepCard(tp.routine);
   const items = picks ? RUN.prepOffer.map((id, i) => {
-    const p = PREP[id], on = !!RUN.prep[id], can = on || chosen < picks;
+    const p = prepCard(id), on = !!RUN.prep[id], can = on || chosen < picks;
     return `<button class="shopitem${on ? ' sel' : ''}${can ? '' : ' poor'}" data-prep="${i}">
       <span class="k">${i + 1}</span><span class="n">${p.name}</span><span class="c">${on ? '✓' : ''}</span>
       <span class="d">${p.desc}</span></button>`;
